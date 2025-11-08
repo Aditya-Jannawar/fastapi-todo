@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FastAPI To-Do App</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: #f5f6fa;
+      margin: 0;
+      padding: 2rem;
+    }
+    h1 {
+      text-align: center;
+      color: #2f3640;
+    }
+    #todoForm {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+      gap: 10px;
+    }
+    input, button {
+      padding: 10px;
+      font-size: 1rem;
+    }
+    button {
+      cursor: pointer;
+      background: #00a8ff;
+      border: none;
+      color: white;
+      border-radius: 5px;
+    }
+    button:hover {
+      background: #0097e6;
+    }
+    .todo-list {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 10px;
+      padding: 1rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    .todo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem;
+      border-bottom: 1px solid #ddd;
+    }
+    .todo.completed span {
+      text-decoration: line-through;
+      color: gray;
+    }
+  </style>
+</head>
+<body>
+  <h1>📝 FastAPI To-Do App</h1>
+
+  <form id="todoForm">
+    <input type="text" id="title" placeholder="Enter todo title" required />
+    <input type="text" id="description" placeholder="Enter description" />
+    <button type="submit">Add Todo</button>
+  </form>
+
+  <div class="todo-list" id="todoList"></div>
+
+  <script>
+    const apiBase = "http://127.0.0.1:8000";
+
+    async function loadTodos() {
+      const res = await fetch(`${apiBase}/todos/`);
+      const todos = await res.json();
+      const todoList = document.getElementById("todoList");
+      todoList.innerHTML = "";
+
+      todos.forEach(todo => {
+        const div = document.createElement("div");
+        div.className = "todo" + (todo.completed ? " completed" : "");
+        div.innerHTML = `
+          <span><b>${todo.title}</b> - ${todo.description}</span>
+          <div>
+            <button onclick="toggleComplete(${todo.id}, ${!todo.completed})">${todo.completed ? "Undo" : "Complete"}</button>
+            <button onclick="deleteTodo(${todo.id})" style="background:#e84118;">Delete</button>
+          </div>
+        `;
+        todoList.appendChild(div);
+      });
+    }
+
+    document.getElementById("todoForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("title").value;
+      const description = document.getElementById("description").value;
+      await fetch(`${apiBase}/todos/?title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}`, {
+        method: "POST",
+      });
+      document.getElementById("title").value = "";
+      document.getElementById("description").value = "";
+      loadTodos();
+    });
+
+    async function toggleComplete(id, completed) {
+      const title = prompt("Enter new title or keep same:");
+      const description = prompt("Enter new description or keep same:");
+      await fetch(`${apiBase}/todos/${id}?title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}&completed=${completed}`, {
+        method: "PUT",
+      });
+      loadTodos();
+    }
+
+    async function deleteTodo(id) {
+      await fetch(`${apiBase}/todos/${id}`, { method: "DELETE" });
+      loadTodos();
+    }
+
+    loadTodos();
+  </script>
+</body>
+</html>
